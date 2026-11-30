@@ -46,6 +46,7 @@ class CuratedSample:
     image_quality: int | None
     annot_quality: int | None
     is_reject: bool
+    phase: str = "swim"
     custom_boxes: list[dict] | None = None
 
 
@@ -84,6 +85,8 @@ def load_curated_samples(
         image_path = annotations_dir / rel_path
         txt_path = txt_by_id.get(entry_id, image_path.with_suffix(".txt"))
 
+        phase = str(entry.get("phase") or "swim").strip().lower()
+
         samples.append(
             CuratedSample(
                 id=entry_id,
@@ -95,6 +98,7 @@ def load_curated_samples(
                 image_quality=entry.get("image_quality"),
                 annot_quality=entry.get("annot_quality"),
                 is_reject=bool(entry.get("is_reject", False)),
+                phase=phase,
                 custom_boxes=entry.get("custom_boxes"),
             )
         )
@@ -126,12 +130,14 @@ def filter_curated_samples(
     min_image_quality: int | None = None,
     min_annot_quality: int | None = None,
     datasets: Sequence[str] | None = None,
+    phases: Sequence[str] | None = None,
 ) -> list[CuratedSample]:
-    """Filter curated samples according to rejection, quality, and dataset criteria."""
+    """Filter curated samples according to rejection, quality, dataset, and phase criteria."""
     if is_reject not in IS_REJECT_CHOICES:
         raise ValueError(f"is_reject must be one of {IS_REJECT_CHOICES}, got {is_reject!r}")
 
     dataset_filter = set(datasets) if datasets else None
+    phase_filter = {p.strip().lower() for p in phases} if phases else None
     selected: list[CuratedSample] = []
     for sample in samples:
         if is_reject == "false" and sample.is_reject:
@@ -147,6 +153,8 @@ def filter_curated_samples(
         ):
             continue
         if dataset_filter is not None and sample.dataset not in dataset_filter:
+            continue
+        if phase_filter is not None and sample.phase not in phase_filter:
             continue
         selected.append(sample)
     return selected

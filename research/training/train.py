@@ -91,6 +91,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Dataset folder names to include (default: all datasets present in curation_ratings.json)",
     )
     parser.add_argument(
+        "--phases",
+        "--phase",
+        nargs="+",
+        default=None,
+        help="Phase filter(s) to include, e.g. 'swim', 'dive', 'deck' (default: all phases)",
+    )
+    parser.add_argument(
         "--val-fraction",
         type=float,
         default=DEFAULT_VAL_FRACTION,
@@ -164,6 +171,8 @@ def main(argv: list[str] | None = None) -> None:
         print(f"Val video filters {', '.join(args.val_videos)}")
     else:
         print(f"Val split         {args.val_fraction:.2f} (seed={args.split_seed}, random)")
+    if args.phases:
+        print(f"Phase filters     {', '.join(args.phases)}")
     print("=" * 60)
 
     step(1, "Loading curated annotations from disk...")
@@ -182,6 +191,7 @@ def main(argv: list[str] | None = None) -> None:
         min_image_quality=args.min_image_quality,
         min_annot_quality=args.min_annot_quality,
         datasets=selected_datasets,
+        phases=args.phases,
     )
     print(f"{len(selected)} of {len(all_samples)} samples selected.")
     if not selected:
@@ -252,6 +262,7 @@ def main(argv: list[str] | None = None) -> None:
         "min_image_quality": args.min_image_quality,
         "min_annot_quality": args.min_annot_quality,
         "datasets": selected_datasets,
+        "phases": [p.lower() for p in args.phases] if args.phases else None,
     }
     resolved_meta = {
         k: trainer_info[k]

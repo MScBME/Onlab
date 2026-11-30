@@ -33,6 +33,7 @@ def _make_sample(
     is_reject: bool = False,
     image_quality: int | None = 2,
     annot_quality: int | None = 2,
+    phase: str | None = None,
     txt_lines: list[str] | None = None,
     custom_boxes: list[dict] | None = None,
 ) -> tuple[dict, dict]:
@@ -56,6 +57,8 @@ def _make_sample(
         "is_reject": is_reject,
         "notes": "",
     }
+    if phase is not None:
+        rating["phase"] = phase
     if custom_boxes is not None:
         rating["custom_boxes"] = custom_boxes
 
@@ -86,7 +89,7 @@ def curated_dir(tmp_path: Path) -> Path:
         ("3", "detswim.v2i.darknet", "train", "Rennes19_50-NL_300_jpg.rf.ddd4.jpg", False, 3, 2, ["0 0.3 0.3 0.1 0.1"], []),
         # Race 4 & 5 in MediaEval
         ("4", "MediaEval.v1i.darknet", "train", "ClipA_10_jpg.rf.eee5.jpg", False, 2, 3, ["0 0.8 0.8 0.1 0.1"], None),
-        ("5", "MediaEval.v1i.darknet", "valid", "ClipB_20_jpg.rf.fff6.jpg", False, 2, 3, ["0 0.7 0.7 0.1 0.1"], None),
+        ("5", "MediaEval.v1i.darknet", "valid", "ClipB_20_jpg.rf.fff6.jpg", False, 2, 3, ["0 0.7 0.7 0.1 0.1"], None, "dive"),
         # Unnamed dataset -> must stay strictly in train when named groups exist
         ("6", "CS-vision-dataset-swimming.v2-v2-working.darknet", "valid", "youtube-10_jpg.rf.ggg7.jpg", False, 3, 3, ["2 0.4 0.4 0.1 0.1"], None),
         # Rejected sample -> excluded by default
@@ -94,10 +97,13 @@ def curated_dir(tmp_path: Path) -> Path:
     ]
     ratings = {}
     cache = []
-    for eid, ds, sp, fn, rej, iq, aq, txt_lines, cboxes in specs:
+    for item in specs:
+        eid, ds, sp, fn, rej, iq, aq, txt_lines, cboxes = item[:9]
+        phase = item[9] if len(item) > 9 else None
         r, c = _make_sample(
             root, eid, ds, sp, fn,
             is_reject=rej, image_quality=iq, annot_quality=aq,
+            phase=phase,
             txt_lines=txt_lines, custom_boxes=cboxes,
         )
         ratings[eid] = r
@@ -132,6 +138,33 @@ def test_load_and_filter_curated_samples(curated_dir: Path):
 
     ds_only = filter_curated_samples(samples, datasets=["MediaEval.v1i.darknet"])
     assert [s.id for s in ds_only] == ["4", "5"]
+
+    # Phase filtering
+    assert samples[0].phase == "swim"
+    assert samples[5].phase == "dive"
+    swim_only = filter_curated_samples(samples, phases=["swim"])
+    assert [s.id for s in swim_only] == ["0", "1", "2", "3", "4", "6"]
+
+    dive_only = filter_curated_samples(samples, phases=["dive"])
+    assert [s.id for s in dive_only] == ["5"]
+
+    both_phases = filter_curated_samples(samples, phases=["swim", "dive"])
+    assert [s.id for s in both_phases] == ["0", "1", "2", "3", "4", "5", "6"]
+
+    case_insensitive = filter_curated_samples(samples, phases=["SWIM"])
+    assert [s.id for s in case_insensitive] == ["0", "1", "2", "3", "4", "6"]
+
+
+def test_phases_cli_parsing():
+    parser = train_cli.build_parser()
+    args1 = parser.parse_args(["--name", "t", "--phases", "swim", "deck"])
+    assert args1.phases == ["swim", "deck"]
+
+    args2 = parser.parse_args(["--name", "t", "--phase", "dive"])
+    assert args2.phases == ["dive"]
+
+    args3 = parser.parse_args(["--name", "t"])
+    assert args3.phases is None
 
 
 def test_validate_datasets_rejects_unknown_name():
@@ -326,6 +359,7 @@ def test_cli_records_full_training_metadata(curated_dir: Path, tmp_path: Path, m
         "min_image_quality": 2,
         "min_annot_quality": None,
         "datasets": None,
+        "phases": None,
     }
     assert t["args"]["batch"] == -1
     assert t["args"]["imgsz"] == 800
