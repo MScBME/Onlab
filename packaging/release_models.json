@@ -1,6 +1,11 @@
 {
   "models": [
     {
+      "name": "swimmer_fullframe_v3_neg",
+      "display_name": "Full frame v3 with negatives",
+      "description": "Full-frame YOLO model (1024x1024) trained with empty pool images to reduce false detections."
+    },
+    {
       "name": "swimmer_fullframe_v2_swimonly",
       "display_name": "Full frame v2 (swim only)",
       "description": "Full-frame YOLO model (1024x1024) trained exclusively on swimming phases (mAP50: 93.4%)."
