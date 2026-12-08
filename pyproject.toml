@@ -1,6 +1,6 @@
 [project]
 name = "swimmertracker"
-version = "0.3.0"
+version = "0.4.0"
 description = "Swimmer speed tracking from pool video, a desktop app called Swimmer Tracker and the research code behind it."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -44,6 +44,16 @@ override-dependencies = [
     "opencv-python ; sys_platform == 'never'",
     "opencv-python-headless ; sys_platform == 'never'",
 ]
+
+# Static metadata of the two overridden packages. They are never installed, so the lock keeps only their sdist,
+# and without this uv would build the sdist just to read its dependencies, which fails.
+[[tool.uv.dependency-metadata]]
+name = "opencv-python"
+requires-dist = ["numpy>=2"]
+
+[[tool.uv.dependency-metadata]]
+name = "opencv-python-headless"
+requires-dist = ["numpy>=2"]
 
 [[tool.uv.index]]
 name = "pytorch-cu126"
