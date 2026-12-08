@@ -13,6 +13,14 @@ overrides = [
     { name = "opencv-python-headless", marker = "sys_platform == 'never'" },
 ]
 
+[[manifest.dependency-metadata]]
+name = "opencv-python"
+requires-dist = ["numpy>=2"]
+
+[[manifest.dependency-metadata]]
+name = "opencv-python-headless"
+requires-dist = ["numpy>=2"]
+
 [[package]]
 name = "altgraph"
 version = "0.17.5"
@@ -1475,7 +1483,7 @@ wheels = [
 
 [[package]]
 name = "swimmertracker"
-version = "0.3.0"
+version = "0.4.0"
 source = { editable = "." }
 default-groups = ["dev", "research"]
 dependencies = [
